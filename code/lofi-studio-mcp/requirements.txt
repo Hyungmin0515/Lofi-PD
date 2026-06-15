@@ -1,0 +1,24 @@
+# ===== Lofi-PD custom MCP server (lofi-studio-mcp) =====
+
+# MCP framework
+fastmcp
+
+# Primary generation path (external API) + media/render helpers
+replicate
+ffmpeg-python
+scipy
+python-dotenv
+
+# YouTube Data API v3 (OAuth upload)
+google-api-python-client
+google-auth-httplib2
+google-auth-oauthlib
+
+# ===== Local fallback only (optional; NOT needed when using Replicate) =====
+# Heavy GPU deps used by preload_models.py / the local SDXL+MusicGen fallback.
+torch
+torchvision
+torchaudio
+diffusers
+transformers
+accelerate

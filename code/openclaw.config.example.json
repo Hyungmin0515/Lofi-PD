@@ -1,0 +1,127 @@
+{
+  "_comment": "Lofi-PD example OpenClaw config. Merge the relevant parts into your real ~/.openclaw/openclaw.json. ALL secrets are placeholders (<...>) -- fill in your own values. Never commit the real openclaw.json.",
+
+  "agents": {
+    "defaults": {
+      "workspace": "<HOME>/.openclaw/workspace",
+      "subagents": { "runTimeoutSeconds": 900 },
+      "timeoutSeconds": 900
+    },
+    "list": [
+      {
+        "id": "main",
+        "model": "ollama/gemma4:31b-cloud",
+        "tools": {
+          "alsoAllow": [
+            "message", "gateway", "agents_list", "file_fetch", "dir_fetch",
+            "dir_list", "file_write", "browser", "sessions_spawn", "sessions_yield",
+            "subagents",
+            "lofi-studio-mcp__upload_to_youtube",
+            "lofi-studio-mcp__create_lofi_music_video"
+          ]
+        },
+        "subagents": { "allowAgents": ["youtube-pd"], "delegationMode": "prefer" }
+      },
+      {
+        "id": "youtube-pd",
+        "name": "youtube-pd",
+        "model": "ollama/gemma4:latest",
+        "workspace": "<HOME>/.openclaw/workspace-youtube-pd",
+        "agentDir": "<HOME>/.openclaw/agents/youtube-pd/agent",
+        "tools": {
+          "alsoAllow": ["file_write", "dir_list", "agents_list"],
+          "deny": ["image_generate", "video_generate", "audio_generate", "canvas", "message", "sessions_send"]
+        }
+      }
+    ]
+  },
+
+  "gateway": {
+    "mode": "local",
+    "auth": { "mode": "token", "token": "<YOUR_GATEWAY_TOKEN>" },
+    "port": 18789,
+    "bind": "loopback"
+  },
+
+  "session": { "agentToAgent": { "maxPingPongTurns": 5 } },
+
+  "tools": {
+    "profile": "coding",
+    "web": { "search": { "provider": "ollama", "enabled": false } },
+    "agentToAgent": { "enabled": true, "allow": ["main", "youtube-pd"] },
+    "sessions": { "visibility": "all" }
+  },
+
+  "mcp": {
+    "servers": {
+      "lofi-studio-mcp": {
+        "command": "<PROJECT_ROOT>/code/lofi-studio-mcp/venv/Scripts/python.exe",
+        "args": ["<PROJECT_ROOT>/code/lofi-studio-mcp/server.py"],
+        "requestTimeoutMs": 900000,
+        "connectionTimeoutMs": 120000
+      }
+    }
+  },
+
+  "plugins": {
+    "entries": {
+      "ollama": { "enabled": true },
+      "telegram": { "enabled": true },
+      "browser": { "enabled": true }
+    }
+  },
+
+  "models": {
+    "mode": "merge",
+    "providers": {
+      "ollama": {
+        "baseUrl": "http://127.0.0.1:11434",
+        "api": "ollama",
+        "apiKey": "OLLAMA_API_KEY",
+        "models": [
+          {
+            "id": "gemma4:31b-cloud", "name": "gemma4:31b-cloud",
+            "reasoning": true, "input": ["text", "image"],
+            "contextWindow": 131072, "maxTokens": 8192,
+            "compat": { "supportsTools": true, "supportsUsageInStreaming": true },
+            "params": { "num_ctx": 131072 }
+          },
+          {
+            "id": "gemma4:latest", "name": "gemma4:latest",
+            "reasoning": true, "input": ["text", "image"],
+            "contextWindow": 131072, "maxTokens": 8192,
+            "compat": { "supportsTools": true, "supportsUsageInStreaming": true },
+            "params": { "num_ctx": 131072 }
+          }
+        ]
+      }
+    }
+  },
+
+  "channels": {
+    "telegram": {
+      "enabled": true,
+      "dmPolicy": "allowlist",
+      "allowFrom": ["<YOUR_TELEGRAM_USER_ID>"],
+      "groupPolicy": "allowlist",
+      "groups": { "<YOUR_TELEGRAM_GROUP_ID>": { "requireMention": true } },
+      "groupAllowFrom": ["<YOUR_TELEGRAM_USER_ID>"],
+      "accounts": {
+        "default": { "botToken": "<LOFI_BOT_TOKEN>" },
+        "telegram-yutube-pd": { "enabled": true, "botToken": "<YOUTUBI_BOT_TOKEN>" }
+      }
+    }
+  },
+
+  "bindings": [
+    {
+      "type": "route",
+      "agentId": "youtube-pd",
+      "match": { "channel": "telegram", "accountId": "telegram-yutube-pd" }
+    }
+  ],
+
+  "commands": { "ownerAllowFrom": ["telegram:<YOUR_TELEGRAM_USER_ID>"] },
+
+  "cron": { "enabled": true }
+}
